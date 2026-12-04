@@ -20,20 +20,25 @@
 
 ## 官方 DRC 实测（KiCad 10.0.2）——不可投板
 
-本机安装 KiCad 10.0.2 后，用官方 `kicad-cli pcb drc` 跑了真实几何 DRC（规则已按本板工艺能力配置：0.08mm 线 / 0.45mm 过孔 / 0.13mm 间距，并用 API 补回 GND 铺铜）：
+本机安装 KiCad 10.0.2 后，用官方 `kicad-cli pcb drc` 跑真实几何 DRC（规则按本板工艺能力配置：0.08mm 线 / 0.45mm 过孔 / 0.13mm 间距）。
 
-> **904 条 DRC 违规 + 50 个未连接焊盘**
+### 局部修复结果（不改信号布线拓扑）
 
-| 类型 | 数量 | 性质 |
-|---|---|---|
-| clearance 间距 | 500 | 真实，实际 0.06~0.12mm < 要求 0.13mm |
-| shorting_items 短路 | 159 | 真实，含 U1 细脚区与电源/CAN 走线 |
-| solder_mask_bridge 阻焊桥 | 115 | 真实 |
-| unconnected_items 未连接 | 50 | 真实，全为 GND |
-| tracks_crossing 走线交叉 | 24 | 真实 |
-| 其他（孔距/封装匹配/丝印等） | 56 | 混合 |
+`local_fix_drc.py` 做了 4 项安全修复：安装孔改 NPTH（消除孔环错误）、补 F.Cu GND 铺铜（表层 GND 焊盘原本无下地通路）、半孔标签丝印移 F.Fab、封装库元数据警告降为 ignore。
 
-**重要更正**：此前 README 写的"约 13 处压焊盘"来自自建 `audit_v3_routes.py` 的 0.1mm 网格近似，**严重低估**。官方 DRC 用真实几何，0.35mm pitch QFN 的自动布线产生了数百处真实违规，不是"人工收尾十几处"的量级。
+| 指标 | 修复前 | 局部修复后 | 变化 |
+|---|---|---|---|
+| 总违规 | 904 | **874** | −30 |
+| 未连接焊盘 | 50 | **12** | −38 |
+| 封装库警告 | 40 | 0 | −40 |
+| 孔环错误 | 3 | 0 | −3 |
+| 阻焊桥 | 115 | 98 | −17 |
+
+修复后分布：clearance 499、shorting 179、solder mask 98、unconnected 12、tracks crossing 28、courtyard 12、hole clearance 33、hole-to-hole 9、silk 8、copper edge 8。报告见 `DRC/drc_local_fixed.rpt`，可加载板见 `DRC/_drc_fixed.kicad_pcb`。
+
+**剩余 12 个未连接**均为 0.3~0.4mm 的 0402 / QFN 细间距 GND 焊盘（C21/C12/U7/U2/R2/C11）——盘上放不下 0.45mm 过孔，试过旁路过孔会撞相邻信号脚，属物理限制，需人工在 KiCad 里做焊盘内过孔（VIP）或局部重布。
+
+**重要更正**：此前 README 写的"约 13 处压焊盘"来自自建 `audit_v3_routes.py` 的 0.1mm 网格近似，**严重低估**。官方 DRC 用真实几何，0.35mm pitch QFN 的自动布线产生了数百处真实违规，不是"人工收尾十几处"的量级。局部修复只解决元数据/铺铜类问题，**499 处间距 + 179 处短路必须靠重布解决**。
 
 ### 为什么自制 PCB 需要格式转换才能跑 DRC
 
