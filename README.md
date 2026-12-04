@@ -152,6 +152,6 @@
 - ✅ 补 **40MHz 晶振 + 32MB 外部 Flash + 外部 DCDC(ETA3485) + 复位 RC**（PSRAM/1.8V 为封装内，不需外置）
 - ✅ 消除 6 对焊盘重叠（官方几何 + 重排布局），`audit_v3.py` 23 PASS / 0 FAIL
 - ✅ 底部 8 半孔移到板边 y=140，真邮票孔（孔心落在切割线被切成半圆）
-- ❌ **KiCad 10.0.2 官方 DRC：原始 904 违规 + 50 未连接；局部修复后 874 违规 + 12 未连接，仍禁止投板**。此前"约 13 处"是自建脚本网格近似、严重低估；真实几何下有约 499 处间距违规、179 处短路。局部修复（NPTH 孔 / F.Cu 铺铜 / 丝印 / 封装元数据警告）见 [V3/DRC/drc_local_fixed.rpt](V3/DRC/drc_local_fixed.rpt)，原始见 [V3/DRC/drc_final.rpt](V3/DRC/drc_final.rpt)
+- ❌ **KiCad 10.0.2 官方 DRC：原始 904 违规 + 50 未连接；局部修复 + 3 个焊盘内过孔后 862 违规 + 9 未连接，仍禁止投板**。此前"约 13 处"是自建脚本网格近似、严重低估；真实几何下仍有约 499 处间距违规、167 处短路。取证见 [V3/DRC/drc_vip_safe.rpt](V3/DRC/drc_vip_safe.rpt)，原始见 [V3/DRC/drc_final.rpt](V3/DRC/drc_final.rpt)
 
 V3 工程包：[V3/Releases/S3XY_P4_CAN_v3_完整工程.zip](V3/Releases/S3XY_P4_CAN_v3_完整工程.zip)
