@@ -78,21 +78,25 @@ gr_line(X0,Y0,X1,Y0); gr_line(X1,Y0,X1,Y1)
 gr_line(X1,Y1,X0,Y1); gr_line(X0,Y1,X0,Y0)
 
 # ============ 3 安装孔 (NPTH 3.2mm) ============
-for ref,(mx,my) in zip(["MH1","MH2","MH3"],[(114.25,102.3),(102.2,138.2),(126.3,138.2)]):
+# MH2/MH3 位于底边半孔带两侧(参考板实拍), x=101.7/127.0 与半孔带净距>4mm
+for ref,(mx,my) in zip(["MH1","MH2","MH3"],[(114.25,102.3),(101.7,140.0),(127.0,140.0)]):
     # 先 pad 再 footprint: footprint() 会收集同 ref 的 pad, 顺序不能反
     pad("1",mx,my,3.2,3.2,"",shape="circle",drill=3.2,ref=ref,
         layers="*.Cu *.Mask")
     footprint("MountingHole:MountingHole_3.2mm_M3",ref,"MH",mx,my,3.2,3.2,attr="np_thru_hole",silk_ref=False)
 
-# ============ 底部 8 半孔 ============
+# ============ 底部 8 半孔 (邮票孔 castellated) ============
+# 真半孔判据: 孔心落在板边切割线 y=Y1=140.0 上; 铣板沿 Edge.Cuts 切过孔心,
+# 孔被一分为二, 板内保留上半并露出镀铜孔壁。Edge.Cuts 底边直线穿过所有孔心。
+# 若改用 gr_arc 圆弧缺口, 孔会变成全孔或脱离板边, 不是半孔。
 castle=["BBH","C1-","C1+","CH","PL","PH","GND","12V"]
-cyc=134.4; x_first=103.2; x_last=125.8
+cyc=Y1; x_first=105.4; x_last=123.7   # 半孔带收窄,给底边两角安装孔让位(参考板实拍)
 step=(x_last-x_first)/7
 for i,nm in enumerate(castle):
     px=x_first+i*step
     pad(str(i+1),px,cyc,1.9,1.9,nm,shape="circle",drill=0.8,ref="J1")
-    gr_text(nm,px,cyc-2.0,0.62,0.10,rot=90)
-footprint("Connector:8xCastellated","J1","S3XY-8P",(x_first+x_last)/2,cyc,22.63,2.2,attr="thru_hole",silk_ref=False)
+    gr_text(nm,px,cyc-2.2,0.62,0.10,rot=90)
+footprint("Connector:8xCastellated","J1","S3XY-8P",(x_first+x_last)/2,cyc,19.77,2.2,attr="thru_hole",silk_ref=False)
 
 # ============ 电池触点 ============
 for r in range(2):
