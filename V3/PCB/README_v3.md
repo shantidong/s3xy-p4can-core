@@ -18,17 +18,35 @@
 | 6 对焊盘重叠 | 存在（真短路） | **已消除**（官方焊盘几何 + 重新布局） | 自建审计 `audit_v3.py`：23 PASS / 0 FAIL |
 | 底部 8 半孔 | 孔心 y=134.4 距板边 5.6mm、Edge.Cuts 完整矩形、物理上非半孔 | **已修**：孔心移到板边 y=140.0，Edge.Cuts 底边直线切过孔心 → 真邮票孔（孔被切成一半露镀铜壁）；半孔带收窄至 x=105.4~123.7 给两角安装孔让位 | `audit_v3.py` 新增 4 项半孔判据；钻孔表 8 孔本地 y=0；参考板实拍底部 crop |
 
-## 仍存在的问题（未达可投板）
+## 官方 DRC 实测（KiCad 10.0.2）——不可投板
 
-自动布线器在本板 0.35mm（U1）/0.5mm（U2 C6）细间距器件上达到能力边界：
+本机安装 KiCad 10.0.2 后，用官方 `kicad-cli pcb drc` 跑了真实几何 DRC（规则已按本板工艺能力配置：0.08mm 线 / 0.45mm 过孔 / 0.13mm 间距，并用 API 补回 GND 铺铜）：
 
-- 2826 段走线 / 46 过孔 / 0 未连接网络
-- 但残留 **约 13 处走线/过孔压异网络焊盘**（8 段 + 5 孔），细间距 QFN 的 escape routing 需要人工在 KiCad 里调整
-- 0.35mm pitch 且 0.15mm 焊盘间隙，0.08mm 线 + 安全间距在物理上无法从相邻焊盘之间穿过；正确做法是焊盘正下方垂直扇出后再换层，自动网格布线做不到
+> **904 条 DRC 违规 + 50 个未连接焊盘**
 
-> 注：`audit_v3_routes.py` 的 13 处压焊盘是布线残留，与半孔/封装修复无关；半孔修复后 `audit_v3.py` 几何审计 23 PASS / 0 FAIL。
+| 类型 | 数量 | 性质 |
+|---|---|---|
+| clearance 间距 | 500 | 真实，实际 0.06~0.12mm < 要求 0.13mm |
+| shorting_items 短路 | 159 | 真实，含 U1 细脚区与电源/CAN 走线 |
+| solder_mask_bridge 阻焊桥 | 115 | 真实 |
+| unconnected_items 未连接 | 50 | 真实，全为 GND |
+| tracks_crossing 走线交叉 | 24 | 真实 |
+| 其他（孔距/封装匹配/丝印等） | 56 | 混合 |
 
-**结论**：4 项原始阻断（封装/最小系统/焊盘重叠/半孔）已修复；本版可作为后续在 KiCad 中完成人工布线与 DRC 的基础，**仍不可直接投板**。
+**重要更正**：此前 README 写的"约 13 处压焊盘"来自自建 `audit_v3_routes.py` 的 0.1mm 网格近似，**严重低估**。官方 DRC 用真实几何，0.35mm pitch QFN 的自动布线产生了数百处真实违规，不是"人工收尾十几处"的量级。
+
+### 为什么自制 PCB 需要格式转换才能跑 DRC
+
+交付板 `S3XY_P4_CAN_v3.kicad_pcb` 由生成器自建 s-expression，KiCad 10 无法直接加载。`kicad10_compat.py` 修了 4 处不兼容生成 `_drc_ready.kicad_pcb`（**不覆盖交付板**）：
+
+1. 层号表旧 KiCad 6 编号 → KiCad 10 标准 4 层表
+2. 版本号 7.0 → 10.0
+3. footprint `attr np_thru_hole`/`thru_hole` 非法 → `board_only`
+4. segment/via 的 `(net N "名")` 旧写法 → `(net "名")`
+
+`add_zones.py` 用 KiCad API 补回 GND 铺铜；`_drc_ready.kicad_pro` 是本板工艺规则。
+
+**结论**：4 项原始阻断（封装/最小系统/焊盘重叠/半孔）已修复，几何审计 `audit_v3.py` 23 PASS / 0 FAIL；但**电气布线不可用，官方 DRC 不通过，禁止投板**。投板唯一路径：在 KiCad 中对 U1 QFN-104 做正规 escape routing（0.35mm pitch 需焊盘正下方垂直扇出 + 盲埋孔/HDI），全面重布 + 填铜 + DRC 到 0 error。
 
 ## 审计复现
 
@@ -40,6 +58,11 @@ python audit_v3.py             # 焊盘几何/越界/位号/网络/半孔：23 P
 python audit_v3_routes.py      # 走线/过孔 DRC：报残留压焊盘项
 python export_gerber_v3.py     # 导出 24 个双命名 Gerber + 钻孔
 python gen_smt_bom_v3.py       # SMT 清单 + Pick&Place
+
+# 官方 DRC（KiCad 10.0.2）
+python kicad10_compat.py       # 生成 _drc_ready.kicad_pcb（KiCad 10 可加载）
+# 用 KiCad Python 跑 add_zones.py 补回 GND 铺铜
+kicad-cli pcb drc --format report --severity-all -o drc_final.rpt _drc_ready.kicad_pcb
 ```
 
 ## 确定性分级
@@ -57,6 +80,7 @@ python gen_smt_bom_v3.py       # SMT 清单 + Pick&Place
 - `gen_s3xy_v3.py` / `u1_official_pads.json` —— 官方封装数据源与生成器
 - `route_s3xy_v3.py` / `norm_v3.py` —— 布线与坐标规范化
 - `audit_v3.py` / `audit_v3_routes.py` —— 审计脚本
+- `kicad10_compat.py` / `add_zones.py` / `_drc_ready.kicad_pro` / `drc_final.rpt` —— 官方 DRC 取证（904 违规 + 50 未连接，不可投板）
 - `README.md`（v2 对照）、`README_v3.md`（本版）
 
 ## 免责声明
