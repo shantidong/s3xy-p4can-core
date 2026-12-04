@@ -15,25 +15,28 @@
 | 外部 DCDC | 无 | **ETA3485** + 2×499k 反馈 + 22pF 前馈 + 2.2uH 电感，EN_DCDC/FB_DCDC 控制 | 官方 v3.0 强制要求，验证型号之一 |
 | 复位电路 | 无 | **CHIP_PU 10k 上拉 + 1uF 对地** | 官方推荐 RC 延时 |
 | PSRAM / 1.8V | 误列为"缺失" | **不缺**——封装内叠封 OPI/HPI 1.8V PSRAM，引脚不外引，VDDO_PSRAM 由芯片输出 | 官方硬件指南 |
-| 6 对焊盘重叠 | 存在（真短路） | **已消除**（官方焊盘几何 + 重新布局） | 自建审计 `audit_v3.py`：19 PASS / 0 FAIL |
+| 6 对焊盘重叠 | 存在（真短路） | **已消除**（官方焊盘几何 + 重新布局） | 自建审计 `audit_v3.py`：23 PASS / 0 FAIL |
+| 底部 8 半孔 | 孔心 y=134.4 距板边 5.6mm、Edge.Cuts 完整矩形、物理上非半孔 | **已修**：孔心移到板边 y=140.0，Edge.Cuts 底边直线切过孔心 → 真邮票孔（孔被切成一半露镀铜壁）；半孔带收窄至 x=105.4~123.7 给两角安装孔让位 | `audit_v3.py` 新增 4 项半孔判据；钻孔表 8 孔本地 y=0；参考板实拍底部 crop |
 
 ## 仍存在的问题（未达可投板）
 
 自动布线器在本板 0.35mm（U1）/0.5mm（U2 C6）细间距器件上达到能力边界：
 
-- 2826 段走线 / 51 过孔 / 0 未连接网络
+- 2826 段走线 / 46 过孔 / 0 未连接网络
 - 但残留 **约 13 处走线/过孔压异网络焊盘**（8 段 + 5 孔），细间距 QFN 的 escape routing 需要人工在 KiCad 里调整
 - 0.35mm pitch 且 0.15mm 焊盘间隙，0.08mm 线 + 安全间距在物理上无法从相邻焊盘之间穿过；正确做法是焊盘正下方垂直扇出后再换层，自动网格布线做不到
 
-**结论**：3 项原始阻断（封装/最小系统/焊盘重叠）已修复；本版可作为后续在 KiCad 中完成人工布线与 DRC 的基础，**仍不可直接投板**。
+> 注：`audit_v3_routes.py` 的 13 处压焊盘是布线残留，与半孔/封装修复无关；半孔修复后 `audit_v3.py` 几何审计 23 PASS / 0 FAIL。
+
+**结论**：4 项原始阻断（封装/最小系统/焊盘重叠/半孔）已修复；本版可作为后续在 KiCad 中完成人工布线与 DRC 的基础，**仍不可直接投板**。
 
 ## 审计复现
 
 ```
 python gen_s3xy_v3.py          # 生成布局（官方 QFN-104 pad 来自 u1_official_pads.json）
-python norm_v3.py              # pad 坐标规范为相对封装原点（KiCad 规范）
-python route_s3xy_v3.py        # A* 布线 + 内电层
-python audit_v3.py             # 焊盘几何/越界/位号/网络：19 PASS / 0 FAIL
+python route_s3xy_v3.py        # A* 布线 + 内电层（用绝对坐标避让，必须在 norm 之前）
+python norm_v3.py              # pad 坐标规范为相对封装原点（KiCad 规范，布线之后再跑）
+python audit_v3.py             # 焊盘几何/越界/位号/网络/半孔：23 PASS / 0 FAIL
 python audit_v3_routes.py      # 走线/过孔 DRC：报残留压焊盘项
 python export_gerber_v3.py     # 导出 24 个双命名 Gerber + 钻孔
 python gen_smt_bom_v3.py       # SMT 清单 + Pick&Place
