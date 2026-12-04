@@ -59,6 +59,28 @@ for i in range(len(pads)):
 chk("no cross-net pad overlap",not shorts,f"{len(shorts)} pairs")
 for sh in shorts[:15]: print("  SHORT",sh)
 
+# ---- 半孔 (castellated): 8 个孔心必须落在板边 y=Y1, 且与安装孔不重叠 ----
+j1=[p for p in pads if p['ref']=='J1']
+chk("J1 has 8 castellated pads",len(j1)==8,f"{len(j1)} pads")
+on_edge=[p for p in j1 if abs(p['y']-Y1)<0.01]
+chk("8 castellated centers on board edge",len(on_edge)==8,
+    f"{len(on_edge)}/8 at y={Y1} (was 134.4 = not half-hole)")
+mh=[p for p in pads if p['ref'].startswith('MH')]
+hh_mh_bad=[]
+for h in j1:
+    for m in mh:
+        dx=abs(h['x']-m['x']); dy=abs(h['y']-m['y'])
+        need=(h['w']+m['w'])/2
+        if math.hypot(dx,dy)<need: hh_mh_bad.append((h['num'],m['ref'],round(math.hypot(dx,dy),2),round(need,2)))
+chk("castellated vs mounting hole clearance",not hh_mh_bad,f"{len(hh_mh_bad)} too close")
+for b in hh_mh_bad[:8]: print("  HH-MH",b)
+# 半孔之间不重叠
+hh_bad=[]
+for i in range(len(j1)):
+    for j in range(i+1,len(j1)):
+        if abs(j1[i]['x']-j1[j]['x'])<(j1[i]['w']+j1[j]['w'])/2: hh_bad.append((j1[i]['num'],j1[j]['num']))
+chk("castellated mutual clearance",not hh_bad,f"{len(hh_bad)}")
+
 # ---- U1 pin 数 ----
 u1=[p for p in pads if p['ref']=='U1']
 chk("U1 pins >=113",len(u1)>=113,f"{len(u1)} pads")
