@@ -150,7 +150,8 @@
 
 - ✅ U1 换官方 **QFN-104 10×10mm**（113 pad，pad105 散热焊盘接地）
 - ✅ 补 **40MHz 晶振 + 32MB 外部 Flash + 外部 DCDC(ETA3485) + 复位 RC**（PSRAM/1.8V 为封装内，不需外置）
-- ✅ 消除 6 对焊盘重叠（官方几何 + 重排布局），`audit_v3.py` 19 PASS / 0 FAIL
-- ⚠️ 残留约 13 处细间距 QFN 走线/过孔压焊盘，自动布线能力边界，**仍不可直接投板**，需在 KiCad 人工完成 escape routing 与 DRC
+- ✅ 消除 6 对焊盘重叠（官方几何 + 重排布局），`audit_v3.py` 23 PASS / 0 FAIL
+- ✅ 底部 8 半孔移到板边 y=140，真邮票孔（孔心落在切割线被切成半圆）
+- ❌ **KiCad 10.0.2 官方 DRC：904 违规 + 50 未连接，禁止投板**。此前"约 13 处"是自建脚本网格近似、严重低估；真实几何下有 500 处间距违规、159 处短路。取证见 [V3/DRC/drc_final.rpt](V3/DRC/drc_final.rpt)
 
 V3 工程包：[V3/Releases/S3XY_P4_CAN_v3_完整工程.zip](V3/Releases/S3XY_P4_CAN_v3_完整工程.zip)
