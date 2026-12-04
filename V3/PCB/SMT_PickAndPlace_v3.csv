@@ -17,13 +17,13 @@ C6,100n,Capacitor_SMD:C_0402_1005Metric,F.Cu,25.500,30.000,0.0,SMT
 C7,100n,Capacitor_SMD:C_0402_1005Metric,F.Cu,7.000,20.000,0.0,SMT
 C8,100n,Capacitor_SMD:C_0402_1005Metric,F.Cu,11.000,19.500,0.0,SMT
 C9,100n,Capacitor_SMD:C_0402_1005Metric,F.Cu,15.000,19.500,0.0,SMT
-J1,S3XY-8P,Connector:8xCastellated,F.Cu,14.500,5.600,0.0,手工焊 半孔
+J1,S3XY-8P,Connector:8xCastellated,F.Cu,14.550,0.000,0.0,手工焊 半孔
 X1,40MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,F.Cu,6.200,35.200,0.0,SMT
 U1,ESP32-P4,Espressif:ESP32-P4,F.Cu,13.500,32.000,0.0,SMT
 L1,2.2uH,Inductor_SMD:L_0805_2012Metric,F.Cu,6.500,29.000,0.0,SMT
 MH1,MH,MountingHole:MountingHole_3.2mm_M3,F.Cu,14.250,37.700,0.0,NPTH 机械孔
-MH2,MH,MountingHole:MountingHole_3.2mm_M3,F.Cu,2.200,1.800,0.0,NPTH 机械孔
-MH3,MH,MountingHole:MountingHole_3.2mm_M3,F.Cu,26.300,1.800,0.0,NPTH 机械孔
+MH2,MH,MountingHole:MountingHole_3.2mm_M3,F.Cu,1.700,0.000,0.0,NPTH 机械孔
+MH3,MH,MountingHole:MountingHole_3.2mm_M3,F.Cu,27.000,0.000,0.0,NPTH 机械孔
 U10,SN65HVD230,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,F.Cu,11.500,16.000,0.0,SMT
 U11,SN65HVD230,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,F.Cu,18.500,16.000,0.0,SMT
 U3,W25Q256JVS,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,F.Cu,22.000,30.000,0.0,SMT
